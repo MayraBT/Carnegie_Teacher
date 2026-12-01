@@ -30,7 +30,7 @@ Then test (`build/test_teacher.js`, with a local server on port 8770 serving the
 
 Sources: lead4ward IQ Tool (released STAAR items and Texas percents), lead4ward TEKS Scaffold and Academic Vocabulary, 19 TAC §111 (TEKS), Carnegie Learning Texas Math Solution TEKS TEKS charts (lesson TEKS).
 
-Bridge: run `python3 build/bridge.py index.html carnegie teacher` last. Codes from the other tool's grades in Vertical alignment and Teaching moves get an "Eureka ↗" link that opens the standard in the other tool (new tab, same audience). Carnegie Vertical alignment for Grades 6–8 starts at Grade 3.
+Bridge: run `python3 build/bridge.py index.html carnegie teacher` last. Codes from the other tool's grades in Vertical alignment and Teaching moves get an "Eureka lookup tool ↗" link that opens the standard in the other tool (new tab, same audience). Carnegie Vertical alignment for Grades 6–8 starts at Grade 3.
 
 Item cards: `python3 build/item_taught.py index.html` (after `perf_focus.py`, before `bridge.py`) adds a "Where … is taught" line under each item in Items across grade bands.
 
