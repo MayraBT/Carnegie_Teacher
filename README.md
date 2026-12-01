@@ -13,8 +13,12 @@ This page is generated from the coordinator version. After any change there:
 
 ```
 python3 build/teacherize.py ../Carnegie_DOT_CHART/index.html index.html carnegie
+python3 build/course_lock.py index.html
+
 mkdir -p items && cp ../Carnegie_DOT_CHART/items/g* items/   # never copy items/acp_*
 ```
+Course lock: Every view stays on the course chosen in the dropdown: `course_lock.py` (above) does this. Teaching moves lists only the course's standards with a plain Builds on / Leads to line; Vertical alignment and Performance across grade bands show other codes as labels, not links.
+
 Then test (`build/test_teacher.js`, with a local server on port 8770 serving the parent folder) and push.
 
 Sources: lead4ward IQ Tool (released STAAR items and Texas percents), lead4ward TEKS Scaffold and Academic Vocabulary, 19 TAC §111 (TEKS), Carnegie Learning Texas Math Solution TEKS TEKS charts (lesson TEKS).
