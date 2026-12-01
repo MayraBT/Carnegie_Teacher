@@ -18,6 +18,7 @@ python3 build/course_lock.py index.html
 python3 build/perf_focus.py index.html
 python3 build/item_taught.py index.html
 python3 build/bridge.py index.html carnegie teacher
+python3 build/teacher_clean.py index.html carnegie
 
 mkdir -p items && cp ../Carnegie_DOT_CHART/items/g* items/   # never copy items/acp_*
 ```
@@ -34,3 +35,5 @@ Bridge: run `python3 build/bridge.py index.html carnegie teacher` last. Codes fr
 Item cards: `python3 build/item_taught.py index.html` (after `perf_focus.py`, before `bridge.py`) adds a "Where … is taught" line under each item in Items across grade bands.
 
 YAG topic TEKS: `build/yag/add_yag.py` adds the 2026-27 YAG topic TEKS (◇) to lessons, same as the coordinator version. Teacher tools link only to teacher tools (bridge.py uses the Eureka_Teacher URL); never add a link to a coordinator tool here.
+
+**Just lessons:** the teacher tool never refers to IPCs, scope and sequence, YAGs or pacing. Run `python3 build/teacher_clean.py index.html carnegie` as the last step of every rebuild; it removes the leftover wording (see the script's notes).
