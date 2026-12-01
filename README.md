@@ -13,6 +13,7 @@ This page is generated from the coordinator version. After any change there:
 
 ```
 python3 build/teacherize.py ../Carnegie_DOT_CHART/index.html index.html carnegie
+python3 build/yag/add_yag.py index.html
 python3 build/course_lock.py index.html
 python3 build/perf_focus.py index.html
 python3 build/item_taught.py index.html
@@ -31,3 +32,5 @@ Sources: lead4ward IQ Tool (released STAAR items and Texas percents), lead4ward 
 Bridge: run `python3 build/bridge.py index.html carnegie teacher` last. Codes from the other tool's grades in Vertical alignment and Teaching moves get an "Eureka ↗" link that opens the standard in the other tool (new tab, same audience). Carnegie Vertical alignment for Grades 6–8 starts at Grade 3.
 
 Item cards: `python3 build/item_taught.py index.html` (after `perf_focus.py`, before `bridge.py`) adds a "Where … is taught" line under each item in Items across grade bands.
+
+YAG topic TEKS: `build/yag/add_yag.py` adds the 2026-27 YAG topic TEKS (◇) to lessons, same as the coordinator version. Teacher tools link only to teacher tools (bridge.py uses the Eureka_Teacher URL); never add a link to a coordinator tool here.
