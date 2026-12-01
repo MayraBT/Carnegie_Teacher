@@ -14,10 +14,13 @@ This page is generated from the coordinator version. After any change there:
 ```
 python3 build/teacherize.py ../Carnegie_DOT_CHART/index.html index.html carnegie
 python3 build/course_lock.py index.html
+python3 build/perf_focus.py index.html
 
 mkdir -p items && cp ../Carnegie_DOT_CHART/items/g* items/   # never copy items/acp_*
 ```
 Course lock: Every view stays on the course chosen in the dropdown: `course_lock.py` (above) does this. Teaching moves lists only the course's standards with a plain Builds on / Leads to line; Vertical alignment and Performance across grade bands show other codes as labels, not links.
+
+STAAR performance focus: STAAR performance with a TEKS selected shows only that TEKS, then Vertical performance with a Taught in line (lessons by course) under each related standard: run `python3 build/perf_focus.py index.html` after `course_lock.py`.
 
 Then test (`build/test_teacher.js`, with a local server on port 8770 serving the parent folder) and push.
 
