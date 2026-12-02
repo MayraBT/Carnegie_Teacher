@@ -521,6 +521,21 @@
   ul.welse{margin:4px 0 10px 18px;padding:0;font-size:14px}
   ul.welse li{margin:3px 0}
   ul.welse i.dot{margin-right:6px}
+
+  /* ladder: Across grades */
+  ol.ladder li.vgh{display:block;margin:14px 0 2px;padding:6px 10px;background:var(--paper-2,#f2f4f7);border-radius:6px;font-weight:700}
+  ol.ladder li.vgh.cur{background:var(--teal-50,#e6f4f3)}
+  ol.ladder li.vles{display:block;padding:4px 0 8px 12px}
+  ol.ladder li.vles li{display:list-item;grid-template-columns:none;gap:0;padding:2px 0;border:0;margin:0;background:none;font-size:13.5px}
+  ol.ladder li.vles a.tig{display:inline-block}
+  .vlc{margin:4px 0 6px}
+  .vlh{margin:0 0 2px;font-size:13px;color:var(--ink-2,#5b6577);font-weight:600}
+  ul.vll{margin:0;padding-left:4px;list-style:none;font-size:13.5px}
+  ul.vll li{margin:2px 0}
+  ul.vll i.dot{margin-right:6px}
+  ul.vll .lk,.va ul.vll .lt{text-align:left;font-size:13.5px}
+  ul.vll a.tig{margin-left:6px}
+  details.vlmore summary{cursor:pointer;font-size:13px;color:var(--ink-2,#5b6577);margin:2px 0 0 4px}
 </style>
 <style>
   .when,.when.none,.calbtn,#calWrap{display:none!important}
@@ -763,6 +778,53 @@ function whereElse(code){
   return out.join('');
 }
 document.addEventListener('click',e=>{ const b=e.target.closest('.welse button.lk'); if(b) openLesson(b.dataset.id); });
+/* ladder */
+const tigLinkK=(k,id)=>{ const f=(TIG[k]||{})[id]; if(!f) return ''; const fs=Array.isArray(f)?f:[f]; return fs.map((x,n)=>` <a class="tig" href="https://drive.google.com/file/d/${x}/view" target="_blank" rel="noopener" title="Teacher version of the lesson${fs.length>1?', Day '+(n+1):''} (Google Drive, district sign-in)">TIG${fs.length>1?' Day '+(n+1):''} ↗</a>`).join(''); };
+const LADDER_RANK={F:4,I:3,Y:2,O:1};
+function ladderLessons(codes){
+  /* lessons in this tool that teach any of the codes, grouped by course (identical courses together) */
+  const by=new Map();
+  for(const c of codes) for(const g of vpCourseLessons(c)){
+    const key=g.names.join(' · ');
+    if(!by.has(key)) by.set(key,{names:g.names,ks:g.ks,ls:new Map()});
+    const G=by.get(key);
+    for(const x of g.ls){ const o=G.ls.get(x.L.id); if(!o) G.ls.set(x.L.id,{L:x.L,kind:x.kind,codes:[c]}); else { if((LADDER_RANK[x.kind]||0)>(LADDER_RANK[o.kind]||0)) o.kind=x.kind; if(!o.codes.includes(c)) o.codes.push(c); } }
+  }
+  return [...by.values()].map(G=>({...G,ls:[...G.ls.values()].sort((a,b)=>a.L.m-b.L.m||(a.L.t||0)-(b.L.t||0)||(+a.L.l||0)-(+b.L.l||0))}));
+}
+function ladderLessonsHtml(codes){
+  const G=ladderLessons(codes); if(!G.length) return '';
+  return G.map(g=>{ const here=g.ks.includes(COURSE.key), k=g.ks[0];
+    const row=x=>{ const t=`<i class="dot ${x.kind}"></i>${esc(x.L.title)}`;
+      return `<li>${here?`<button class="lk" data-id="${x.L.id}">${t}</button>`:`<span class="lt">${t}</span>`} <span class="qs">${x.L.id.replace(/\./g,'·')} · ${x.codes.join(', ')}</span>${tigLinkK(k,x.L.id)}</li>`; };
+    const first=g.ls.slice(0,6), rest=g.ls.slice(6);
+    return `<div class="vlc"><p class="vlh">Lessons in ${esc(g.names.join(' · '))}${here?' <span class="qs">(this '+'course'+')</span>':''} · ${g.ls.length}</p><ul class="vll">${first.map(row).join('')}</ul>${rest.length?`<details class="vlmore"><summary>Show ${rest.length} more</summary><ul class="vll">${rest.map(row).join('')}</ul></details>`:''}</div>`; }).join('');
+}
+function renderLadder(code){
+  const g=gradeOf(code);
+  let blocks=SCAF.filter(b=>String(b.src)===g && b.ses.some(s=>s.code===code));
+  if(!blocks.length) blocks=SCAF.filter(b=>b.ses.some(s=>s.code===code));
+  const hs=g==='A'||g==='G'||g==='2A';
+  const gr0=gRank(g), lo=hs?6:3, hi=g==='6'?7:hs?11:8;
+  if(!blocks.length) return `<div class="perf va"><h4>Across grades</h4><p class="notested">${code} is not placed in any cluster of the lead4ward TEKS Scaffold.</p></div>`;
+  let html=`<div class="perf va"><h4>Across grades</h4><p class="note">How ${code} connects to the grades before and after it (lead4ward TEKS Scaffold, Math ${gName(String(blocks[0].src))}), with the lessons that teach each related standard. <b>TIG ↗</b> opens a lesson in a new tab, so you stay in ${esc(COURSE.name)}. ▸ marks lead4ward's starting point for checking understanding.</p>`;
+  for(const b of blocks){
+    html+=`<p class="sum"><b>${esc(b.cluster)}</b> › ${esc(b.sub)}</p><ol class="ladder">`;
+    const grades=[...new Set(b.ses.map(x=>gradeOf(x.code)))].filter(sg=>gRank(sg)>=lo&&gRank(sg)<=hi).sort((a,c)=>gRank(a)-gRank(c));
+    for(const sg of grades){
+      const ses=b.ses.filter(x=>gradeOf(x.code)===sg);
+      const rel=gRank(sg)<gr0?'before':gRank(sg)>gr0?'next':'this grade';
+      html+=`<li class="vgh ${sg===g?'cur':''}"><span class="gname">${gName(sg)}</span> <span class="qs">· ${rel}</span></li>`;
+      for(const x of ses){ const cls=(x.code===code?'me':sg===g?'g6':'');
+        html+=`<li class="${cls}"><span class="c">${x.start?'▸ ':''}${x.code}<span class="ty">${x.type==='R'?'Readiness':x.type==='S'?'Supporting':x.type==='NT'||x.type==='U'?'Not tested':''}</span></span><span class="t">${esc(x.text)}</span></li>`; }
+      const les=ladderLessonsHtml(ses.map(x=>x.code));
+      if(les) html+=`<li class="vles">${les}</li>`;
+    }
+    html+='</ol>';
+  }
+  return html+'</div>';
+}
+document.addEventListener('click',e=>{ const b=e.target.closest('.vles button.lk'); if(b) openLesson(b.dataset.id); });
 </script>
 <script>
 const GEO_DATA={"modules":[{"n":1,"name":"Reasoning with Shapes","topics":["Using a Rectangular Coordinate System","Rigid Motions on a Plane","Congruence Through Transformations"]},{"n":2,"name":"Establishing Congruence","topics":["Composing and Decomposing Shapes","Justifying Line and Angle Relationships","Using Congruence Theorems"]},{"n":3,"name":"Investigating Proportionality","topics":["Similarity","Trigonometry"]},{"n":4,"name":"Connecting Geometric and Algebraic Descriptions","topics":["Circles and Volume","Conic Sections"]},{"n":5,"name":"Making Informed Decisions","topics":["Independence and Conditional Probability","Computing Probabilities"]}],"standards":[{"code":"G.2A","type":"S"},{"code":"G.2B","type":"R"},{"code":"G.2C","type":"R"},{"code":"G.3A","type":"S"},{"code":"G.3B","type":"R"},{"code":"G.3C","type":"S"},{"code":"G.3D","type":"S"},{"code":"G.4A","type":"S"},{"code":"G.4B","type":"S"},{"code":"G.4C","type":"R"},{"code":"G.4D","type":"S"},{"code":"G.5A","type":"R"},{"code":"G.5B","type":"S"},{"code":"G.5C","type":"S"},{"code":"G.5D","type":"S"},{"code":"G.6A","type":"R"},{"code":"G.6B","type":"R"},{"code":"G.6C","type":"S"},{"code":"G.6D","type":"S"},{"code":"G.6E","type":"S"},{"code":"G.7A","type":"S"},{"code":"G.7B","type":"R"},{"code":"G.8A","type":"S"},{"code":"G.8B","type":"S"},{"code":"G.9A","type":"R"},{"code":"G.9B","type":"R"},{"code":"G.10A","type":"S"},{"code":"G.10B","type":"R"},{"code":"G.11A","type":"S"},{"code":"G.11B","type":"R"},{"code":"G.11C","type":"R"},{"code":"G.11D","type":"R"},{"code":"G.12A","type":"S"},{"code":"G.12B","type":"S"},{"code":"G.12C","type":"S"},{"code":"G.12D","type":"S"},{"code":"G.12E","type":"S"},{"code":"G.13A","type":"S"},{"code":"G.13B","type":"S"},{"code":"G.13C","type":"R"},{"code":"G.13D","type":"S"},{"code":"G.13E","type":"S"}],"lessons":[{"id":"M1.T1.L1","m":1,"t":1,"l":1,"title":"The Squariest Square","sub":"From Informal to Formal Geometric Thinking","marks":[["G.4A","O"],["G.5A","O"]]},{"id":"M1.T1.L2","m":1,"t":1,"l":2,"title":"Hip to Be Square","sub":"Constructing a Coordinate Plane","marks":[["G.3C","O"],["G.5B","O"],["G.5C","O"]]},{"id":"M1.T1.L3","m":1,"t":1,"l":3,"title":"Ts and Train Tracks","sub":"Parallel and Perpendicular Lines","marks":[["G.2C","F"],["G.5A","O"],["G.5B","O"],["G.5C","O"]]},{"id":"M1.T1.L4","m":1,"t":1,"l":4,"title":"Where Has Polly Gone?","sub":"Classifying Shapes on the Coordinate Plane","marks":[["G.2B","F"],["G.9B","O"]]},{"id":"M1.T1.L5","m":1,"t":1,"l":5,"title":"In and Out and All About","sub":"Area and Perimeter on the Coordinate Plane","marks":[["G.3C","O"],["G.10B","O"],["G.11A","F"],["G.11B","O"]]},{"id":"M1.T2.L1","m":1,"t":2,"l":1,"title":"Put Your Input In, Take Your Output Out","sub":"Geometric Components of Rigid Motions","marks":[["G.3B","O"],["G.3C","O"]]},{"id":"M1.T2.L2","m":1,"t":2,"l":2,"title":"Bow Thai","sub":"Translations as Functions","marks":[["G.3B","O"],["G.3C","O"],["G.6C","O"]]},{"id":"M1.T2.L3","m":1,"t":2,"l":3,"title":"Staring Back at Me","sub":"Reflections as Functions","marks":[["G.3B","O"],["G.3C","O"],["G.5B","O"],["G.6A","O"],["G.6C","O"]]},{"id":"M1.T2.L4","m":1,"t":2,"l":4,"title":"Turn Yourself Around","sub":"Rotations as Functions","marks":[["G.3B","O"],["G.3C","O"],["G.5B","O"],["G.6C","O"]]},{"id":"M1.T2.L5","m":1,"t":2,"l":5,"title":"Slide, Flip, Turn: The Latest Dance Craze?","sub":"Translations, Rotations, and Reflections on the Coordinate Plane","marks":[["G.3A","F"],["G.3B","O"],["G.3C","O"]]},{"id":"M1.T2.L6","m":1,"t":2,"l":6,"title":"OKEECHOBEE","sub":"Reflectional and Rotational Symmetry","marks":[["G.3D","F"]]},{"id":"M1.T3.L1","m":1,"t":3,"l":1,"title":"Elemental","sub":"Formal Reasoning in Euclidean Geometry","marks":[["G.4A","F"],["G.4B","O"],["G.4C","F"],["G.4D","F"]]},{"id":"M1.T3.L2","m":1,"t":3,"l":2,"title":"ASA, SAS, and SSS","sub":"Proving Triangle Congruence Theorems","marks":[["G.6B","O"],["G.6C","F"]]},{"id":"M1.T3.L3","m":1,"t":3,"l":3,"title":"I Never Forget a Face","sub":"Using Triangle Congruence to Solve Problems","marks":[["G.2B","O"],["G.6B","O"],["G.6C","F"]]},{"id":"M2.T1.L1","m":2,"t":1,"l":1,"title":"Running Circles Around Geometry","sub":"Using Circles to Make Conjectures","marks":[["G.4A","F"],["G.5A","O"],["G.5B","O"],["G.5C","O"],["G.12A","O"]]},{"id":"M2.T1.L2","m":2,"t":1,"l":2,"title":"The Quad Squad","sub":"Conjectures About Quadrilaterals","marks":[["G.5A","O"],["G.5B","O"],["G.5C","O"],["G.6E","O"]]},{"id":"M2.T1.L3","m":2,"t":1,"l":3,"title":"Into the Ring","sub":"Constructing an Inscribed Regular Polygon","marks":[["G.5B","O"],["G.5C","O"]]},{"id":"M2.T1.L4","m":2,"t":1,"l":4,"title":"Tri- Tri- Tri- and Separate Them","sub":"Conjectures About Triangles","marks":[["G.4A","O"],["G.4B","O"],["G.5A","O"],["G.5B","O"],["G.5C","O"],["G.5D","F"],["G.9B","O"]]},{"id":"M2.T1.L5","m":2,"t":1,"l":5,"title":"What’s the Point?","sub":"Points of Concurrency","marks":[["G.5B","O"],["G.5C","O"]]},{"id":"M2.T2.L1","m":2,"t":2,"l":1,"title":"Proof Positive","sub":"Forms of Proof","marks":[["G.4A","O"],["G.5B","O"],["G.6A","O"]]},{"id":"M2.T2.L2","m":2,"t":2,"l":2,"title":"A Parallel Universe","sub":"Proving Parallel Line Theorems","marks":[["G.3B","O"],["G.4A","O"],["G.4B","O"],["G.6A","O"]]},{"id":"M2.T2.L3","m":2,"t":2,"l":3,"title":"Ins and Outs","sub":"Interior and Exterior Angles of Polygons","marks":[["G.5A","O"],["G.6D","O"]]},{"id":"M2.T2.L4","m":2,"t":2,"l":4,"title":"Identical Twins","sub":"Perpendicular Bisector and Isosceles Triangle Theorems","marks":[["G.4B","O"],["G.6A","O"],["G.6B","O"],["G.6D","O"],["G.9B","O"]]},{"id":"M2.T2.L5","m":2,"t":2,"l":5,"title":"Corners in a Round Room","sub":"Angle Relationships Inside and Outside Circles","marks":[["G.4B","O"],["G.5A","O"],["G.5B","O"],["G.5C","O"],["G.12A","O"]]},{"id":"M2.T3.L1","m":2,"t":3,"l":1,"title":"SSS, SAS, AAS… S.O.S.!","sub":"Using Triangle Congruence to Determine Relationships Between Segments","marks":[["G.5A","O"],["G.6B","F"],["G.12A","O"]]},{"id":"M2.T3.L2","m":2,"t":3,"l":2,"title":"Props To You","sub":"Properties of Quadrilaterals","marks":[["G.6E","F"]]},{"id":"M2.T3.L3","m":2,"t":3,"l":3,"title":"Three-Chord Song","sub":"Relationships Between Chords","marks":[["G.5B","O"],["G.5C","O"],["G.12A","O"]]},{"id":"M3.T1.L1","m":3,"t":1,"l":1,"title":"Big Little, Big Little","sub":"Dilating Figures to Create Similar Figures","marks":[["G.3A","O"],["G.4C","O"],["G.7A","F"]]},{"id":"M3.T1.L2","m":3,"t":1,"l":2,"title":"Similar Triangles or Not?","sub":"Establishing Triangle Similarity Criteria","marks":[["G.5C","O"],["G.7A","F"],["G.7B","F"]]},{"id":"M3.T1.L3","m":3,"t":1,"l":3,"title":"Keep It in Proportion","sub":"Theorems About Proportionality","marks":[["G.2B","O"],["G.5B","O"],["G.5C","O"],["G.6D","O"],["G.8A","F"]]},{"id":"M3.T1.L4","m":3,"t":1,"l":4,"title":"This Isn’t Your Average Mean","sub":"More Similar Triangles","marks":[["G.6D","O"],["G.7B","O"],["G.8B","F"]]},{"id":"M3.T1.L5","m":3,"t":1,"l":5,"title":"Run It Up the Flagpole","sub":"Application of Similar Triangles","marks":[["G.7B","F"]]},{"id":"M3.T1.L6","m":3,"t":1,"l":6,"title":"Jack’s Spare Key","sub":"Partitioning Segments in Given Ratios","marks":[["G.2A","F"],["G.5B","O"],["G.8A","F"]]},{"id":"M3.T2.L1","m":3,"t":2,"l":1,"title":"Three Angle Measure","sub":"Introduction to Trigonometry","marks":[["G.9A","O"],["G.9B","O"]]},{"id":"M3.T2.L2","m":3,"t":2,"l":2,"title":"Going on a Tangent","sub":"Tangent Ratio and Inverse Tangent","marks":[["G.9A","O"]]},{"id":"M3.T2.L3","m":3,"t":2,"l":3,"title":"Show Me a Sine","sub":"Sine Ratio and Inverse Sine","marks":[["G.9A","O"]]},{"id":"M3.T2.L4","m":3,"t":2,"l":4,"title":"Can I Get a Cosine?","sub":"Cosine Ratio and Inverse Cosine","marks":[["G.9A","O"]]},{"id":"M3.T2.L5","m":3,"t":2,"l":5,"title":"Fishing for Complements","sub":"Complement Angle Relationships","marks":[["G.9A","O"],["G.9B","O"]]},{"id":"M4.T1.L1","m":4,"t":1,"l":1,"title":"All Circles Great and Small","sub":"Similarity Relationships in Circles","marks":[["G.12B","F"],["G.12D","F"]]},{"id":"M4.T1.L2","m":4,"t":1,"l":2,"title":"A Piece of Pi","sub":"Sectors and Segments of a Circle","marks":[["G.11B","O"],["G.12C","F"]]},{"id":"M4.T1.L3","m":4,"t":1,"l":3,"title":"Do Me a Solid","sub":"Building Three-Dimensional Figures","marks":[["G.10A","O"],["G.11D","F"]]},{"id":"M4.T1.L4","m":4,"t":1,"l":4,"title":"Get to the Point","sub":"Building Volume and Surface Area Formulas for Pyramids, Cones, and Spheres","marks":[["G.10B","O"],["G.11C","F"],["G.11D","F"]]},{"id":"M4.T2.L1","m":4,"t":2,"l":1,"title":"Give Me a Slice","sub":"Cross-Sections","marks":[["G.10A","O"]]},{"id":"M4.T2.L2","m":4,"t":2,"l":2,"title":"X2 Plus Y2 Equals Radius2","sub":"Deriving the Equation for a Circle","marks":[["G.12E","F"]]},{"id":"M4.T2.L3","m":4,"t":2,"l":3,"title":"A Blip on the Radar","sub":"Determining Points on a Circle","marks":[["G.2B","O"],["G.12E","F"]]},{"id":"M5.T1.L1","m":5,"t":1,"l":1,"title":"What Are the Chances?","sub":"Compound Sample Spaces","marks":[["G.13C","O"]]},{"id":"M5.T1.L2","m":5,"t":1,"l":2,"title":"And?","sub":"Compound Probability with And","marks":[["G.13C","O"],["G.13D","O"]]},{"id":"M5.T1.L3","m":5,"t":1,"l":3,"title":"Or?","sub":"Compound Probability with Or","marks":[["G.13C","O"]]},{"id":"M5.T1.L4","m":5,"t":1,"l":4,"title":"And, Or, and More!","sub":"Calculating Compound Probability","marks":[["G.13C","F"]]},{"id":"M5.T2.L1","m":5,"t":2,"l":1,"title":"Table Talk","sub":"Compound Probability for Data Displayed in Two-Way Tables","marks":[["G.13C","O"],["G.13E","F"]]},{"id":"M5.T2.L2","m":5,"t":2,"l":2,"title":"It All Depends","sub":"Conditional Probability","marks":[["G.13C","O"],["G.13D","F"],["G.13E","F"]]},{"id":"M5.T2.L3","m":5,"t":2,"l":3,"title":"Give Me 5!","sub":"Permutations and Combinations","marks":[["G.13A","F"]]},{"id":"M5.T2.L4","m":5,"t":2,"l":4,"title":"A Different Kind of Court Trial","sub":"Independent Trials","marks":[["G.13A","F"]]},{"id":"M5.T2.L5","m":5,"t":2,"l":5,"title":"What Do You Expect?","sub":"Expected Value","marks":[["G.13B","F"]]}]};
@@ -1115,8 +1177,7 @@ function renderDetail(code){
   const P=PERF[code];
   if(P) html+=`<p class="cluster">lead4ward cluster: ${esc(P[0].cluster)} · Reporting Category ${P[0].rc}</p>`;
   html+=renderVocab(code);
-  html+=renderAlign(code);
-  html+=renderAcross(code);
+  html+=renderLadder(code);
   html+=renderPerf(code);
   html+=`<div class="perf"><h4>Performance across grade bands</h4>${vertPerf(code)}</div>`;
   html+='<div class="perf"><h4>Where it is taught</h4>';
@@ -1780,14 +1841,13 @@ const HELP=[
    `Plan vocabulary from the standard's <b>Academic vocabulary</b>: teach the "new to this grade" words; activate the "previously introduced" ones in the warm-up.`],
   look:['Teachers can name which part of a partial standard this lesson addresses.','Readiness standards that are only partially covered before STAAR have a reteach or spiral plan.'],
   try:[['les','Open By lesson'],['std','See every lesson for a TEKS']]},
- {id:'vertical',title:'Vertical view',sub:'Follow a standard across courses',who:'Coordinators · vertical teams · PLCs',
-  why:'See how one idea grows from 6th grade through Algebra I: which related standards each course teaches, in which lessons, and when.',
-  steps:[`Open a standard in ${T('By standard')} and scroll to <b>Across courses</b>. The table lists, for each course, the related standards from the same lead4ward scaffold clusters, how many lessons teach them, and when they are first taught.`,
-   `Click <b>Follow … across courses</b> to turn on the vertical lens. An amber bar appears at the top.`,
-   `Switch courses with the buttons at the top, or click <b>Open ↗</b> in the table. Each course opens already filtered to the related standards: the chips, ${T('By lesson')}, ${T('Full grid')}, ${T('STAAR performance')}, and the amber days on the ${T('Calendar')}.`,
-   `Click <b>Clear lens</b> in the amber bar to see the whole course again, or click the selected standard again to clear the standard and the lens together.`],
-  look:['Where a skill is introduced, where it is extended, and where it becomes an Algebra I expectation.','Gaps: a related standard that a course never teaches, or teaches only partially.','Timing: whether the earlier course teaches the foundation before the later course needs it.'],
-  try:[['std','Open a sample standard']]},
+ {id:'vertical',title:'Across grades',sub:'See a standard before and after this course',who:'Teachers · coordinators · vertical teams · PLCs',
+  why:'See how one idea grows from Grade 3 through Algebra I: the related standards in each grade and the lessons that teach them, without leaving your course.',
+  steps:[`Open a standard in ${T('By standard')} and open <b>Across grades</b>.`,
+   `Each grade lists its related standards from the same lead4ward scaffold cluster, then the lessons that teach them, with their dots. Your grade is highlighted.`,
+   `Click <b>TIG ↗</b> to open any lesson in a new tab, for example a Grade 7 lesson to plan an extension, while this page stays where it is.`,
+   `Grades 3–5 link to the Eureka lookup tool. To work in another course, change the menu at the top.`],
+  try:[['std','Open By standard']]},
  {id:'rigor',title:'Rigor of the work',sub:'Compare tasks to how the TEKS is tested',who:'PLCs · coaches · appraisers',
   why:'The released items are the clearest picture of the expected rigor. Put the class task next to them.',
   steps:[`Open the TEKS in ${T('By standard')} and expand its released items.`,

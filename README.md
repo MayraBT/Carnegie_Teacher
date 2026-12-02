@@ -17,6 +17,7 @@ python3 build/yag/add_yag.py index.html
 python3 build/course_lock.py index.html
 python3 build/perf_focus.py index.html
 python3 build/item_taught.py index.html
+python3 build/ladder.py index.html carnegie
 python3 build/bridge.py index.html carnegie teacher
 python3 build/teacher_clean.py index.html carnegie
 
@@ -39,3 +40,5 @@ YAG topic TEKS: `build/yag/add_yag.py` adds the 2026-27 YAG topic TEKS (◇) to 
 **Just lessons:** the teacher tool never refers to IPCs, scope and sequence, YAGs or pacing. Run `python3 build/teacher_clean.py index.html carnegie` as the last step of every rebuild; it removes the leftover wording (see the script's notes).
 
 **Never a 'no lesson' note:** `python3 build/teacher_neutral.py index.html carnegie` (after teacher_clean.py). When no lesson in the course has a standard, Where it is taught shows where it is taught elsewhere and related lessons instead.
+
+**Across grades (By standard):** `python3 build/ladder.py index.html carnegie` (after course_lock.py, before bridge.py) replaces Vertical alignment and the Across grades/courses table with one ladder: each grade's related standards and the lessons that teach them, with Teacher/TIG links that open in a new tab. No Open buttons, no Follow lens.
