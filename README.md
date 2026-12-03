@@ -42,3 +42,5 @@ YAG topic TEKS: `build/yag/add_yag.py` adds the 2026-27 YAG topic TEKS (◇) to 
 **Never a 'no lesson' note:** `python3 build/teacher_neutral.py index.html carnegie` (after teacher_clean.py). When no lesson in the course has a standard, Where it is taught shows where it is taught elsewhere and related lessons instead.
 
 **Across grades (By standard):** `python3 build/ladder.py index.html carnegie` (after course_lock.py, before bridge.py) replaces Vertical alignment and the Across grades/courses table with one ladder: each grade's related standards and the lessons that teach them, with Teacher/TIG links that open in a new tab. No Open buttons, no Follow lens.
+
+**CRA diagrams:** `python3 build/cra_vis.py index.html g6` (last step) adds, under Concrete / Representational / Abstract in Teaching moves, a diagram drawn in code (SVG, no publisher content), a worked example and a printable student template. Diagram types: `build/cra/cra_lib.js`; content: `build/cra/cra_<grade>.js` (Grade 6 TEKS so far, used in 6th Grade Advanced). Fractions are always stacked.
